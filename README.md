@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Planner
 
-## Getting Started
+Next.js 16 + React 19 + Prisma 7 + Postgres team planner with Auth.js, multi-workspace RBAC, and five view types (dashboard / list / grid / timeline / calendar / workload).
 
-First, run the development server:
+## Local development
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+# 1. install deps
+source ~/.nvm/nvm.sh && nvm use 22
+pnpm install
+
+# 2. start Postgres (mapped to host :5442 to avoid clashing with local pg)
+docker compose -f docker-compose.dev.yml up -d
+
+# 3. migrate + seed
+pnpm prisma migrate dev --name init   # first time only
+pnpm db:seed
+
+# 4. run
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The seed prints the default login:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+email:    admin@planner.local
+password: admin
+workspace: Thai Dev (thai-dev)
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Environment variables
 
-## Learn More
+| Var             | Default (dev)                                                |
+| --------------- | ------------------------------------------------------------ |
+| `DATABASE_URL`  | `postgresql://planner:planner@localhost:5442/planner`        |
+| `AUTH_SECRET`   | `dev-secret-change-me`                                       |
+| `BASE_PATH`     | empty (local). Set to `/planner` when deployed behind a path |
+| `NEXTAUTH_URL`  | `http://localhost:3000`                                      |
 
-To learn more about Next.js, take a look at the following resources:
+## Deploy
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Docker (prod-like)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+docker build -t planner .
+docker compose up
+# opens http://localhost:3000/planner
+```
 
-## Deploy on Vercel
+### Kubernetes (kustomize)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+# edit k8s/secret.example.yaml -> k8s/secret.yaml with real secrets
+kubectl apply -k k8s/
+# run migrations (once)
+kubectl -n planner create job --from=job/planner-migrate planner-migrate-$(date +%s)
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The manifests include:
+
+- `namespace`, `configmap`, `secret.example`
+- `postgres-statefulset` + `postgres-svc` (consider managed DB in prod)
+- `deployment` (3 replicas, probes at `/planner/api/health`)
+- `service` (ClusterIP) + `ingress` (`/planner(/|$)(.*)` on nginx)
+- `hpa` (CPU 70%, 3..10)
+- `migrate-job` (runs `prisma migrate deploy`)
+
+## Notes
+
+- Next.js 16 with Turbopack; do not expect parity with older docs.
+- Prisma 7 uses `src/generated/prisma/client` (output is versioned).
+- Auth.js v5 beta, JWT sessions, credentials provider only.

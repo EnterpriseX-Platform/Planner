@@ -1,0 +1,488 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ----------------------------------------------------------------------------
+// Auth.js models
+// ----------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  createdAt     DateTime  @default(now())
+
+  accounts    Account[]
+  sessions    Session[]
+  memberships WorkspaceMember[]
+  activities  ActivityLog[]
+  comments    Comment[]
+  shareLinks  ShareLink[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ----------------------------------------------------------------------------
+// Workspaces + RBAC
+// ----------------------------------------------------------------------------
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  MANAGER
+  MEMBER
+  VIEWER
+}
+
+model Workspace {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+
+  members     WorkspaceMember[]
+  people      Person[]
+  projects    Project[]
+  tags        Tag[]
+  tasks       Task[]
+  holidays    Holiday[]
+  timeOffs    TimeOff[]
+  activityLog ActivityLog[]
+  shareLinks  ShareLink[]
+  departments Department[]
+  teams       Team[]
+  skills      Skill[]
+  requests    Request[]
+}
+
+model WorkspaceMember {
+  id          String         @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        MembershipRole @default(MEMBER)
+  personId    String?
+  createdAt   DateTime       @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  person    Person?   @relation("PersonMember", fields: [personId], references: [id], onDelete: SetNull)
+
+  @@unique([workspaceId, userId])
+  @@index([workspaceId])
+  @@index([userId])
+  @@index([personId])
+}
+
+// ----------------------------------------------------------------------------
+// Domain models (workspace-scoped)
+// ----------------------------------------------------------------------------
+
+model Task {
+  id          String   @id @default(cuid())
+  workspaceId String
+  title       String
+  description String?
+  startAt     DateTime
+  endAt       DateTime
+  status      String   @default("TODO")
+  color       String?
+  parentId    String?
+  projectId   String?
+  moduleId    String?
+
+  // Estimation / detail
+  storyPoints   Int?
+  complexity    String?
+  priority      String?
+  estimateHours Float?
+  progress      Int     @default(0)
+  planeIssueUrl  String?    // legacy single url, kept for compat
+  planeIssueUrls String[]   @default([])
+
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  parent      Task?        @relation("subtasks", fields: [parentId], references: [id], onDelete: Cascade)
+  subtasks    Task[]       @relation("subtasks")
+  project     Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  module      Module?      @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  assignments Assignment[]
+  tags        TagOnTask[]
+  comments    Comment[]
+  dependsOn   TaskDependency[] @relation("DependsOn")
+  blocks      TaskDependency[] @relation("Blocks")
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([workspaceId])
+  @@index([startAt, endAt])
+  @@index([parentId])
+  @@index([projectId])
+  @@index([moduleId])
+}
+
+model Assignment {
+  id       String @id @default(cuid())
+  taskId   String
+  personId String
+  role     String
+  amount   Float  @default(100)
+
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, personId, role])
+  @@index([personId])
+}
+
+model Person {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name        String
+  skills      String?
+  color       String?
+  teamId      String?
+  createdAt   DateTime @default(now())
+
+  workspace    Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  team         Team?             @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  assignments  Assignment[]
+  tagLeads     TagLead[]
+  memberships  WorkspaceMember[] @relation("PersonMember")
+  timeOffs     TimeOff[]
+  personSkills PersonSkill[]
+  ownedProjects  Project[]   @relation("ProjectOwner")
+  requests       Request[]   @relation("RequestedBy")
+  preferredFor   Request[]   @relation("RequestPreferred")
+
+  @@index([workspaceId])
+  @@index([teamId])
+}
+
+model Tag {
+  id          String  @id @default(cuid())
+  workspaceId String
+  name        String
+  color       String?
+  kind        String?
+
+  workspace Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  leads     TagLead[]
+  tasks     TagOnTask[]
+
+  @@unique([workspaceId, name])
+  @@index([workspaceId])
+}
+
+model Project {
+  id              String   @id @default(cuid())
+  workspaceId     String
+  name            String
+  color           String?
+  planeWorkspace  String?
+  planeProjectId  String?
+  ownerId         String?
+  createdAt       DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner     Person?   @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  modules   Module[]
+  tasks     Task[]
+  requests  Request[]
+
+  @@unique([workspaceId, name])
+  @@index([workspaceId])
+  @@index([ownerId])
+}
+
+model Module {
+  id        String  @id @default(cuid())
+  name      String
+  color     String?
+  projectId String
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks   Task[]
+
+  @@index([projectId])
+}
+
+model TagLead {
+  tagId    String
+  personId String
+
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@id([tagId, personId])
+  @@index([personId])
+}
+
+model TagOnTask {
+  taskId String
+  tagId  String
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, tagId])
+  @@index([tagId])
+}
+
+// ----------------------------------------------------------------------------
+// Activity log, Time-off, Holiday (scaffold)
+// ----------------------------------------------------------------------------
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  workspaceId String
+  actorUserId String
+  action      String
+  entityType  String
+  entityId    String
+  diff        Json?
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  actor     User      @relation(fields: [actorUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+  @@index([actorUserId])
+}
+
+model TimeOff {
+  id          String   @id @default(cuid())
+  workspaceId String
+  personId    String
+  type        String
+  startAt     DateTime
+  endAt       DateTime
+  note        String?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  person    Person    @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@index([personId])
+}
+
+model Holiday {
+  id          String   @id @default(cuid())
+  workspaceId String
+  date        DateTime
+  name        String
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, date])
+}
+
+// ----------------------------------------------------------------------------
+// Phase B models
+// ----------------------------------------------------------------------------
+
+model Comment {
+  id           String   @id @default(cuid())
+  taskId       String
+  authorUserId String
+  body         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorUserId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+  @@index([authorUserId])
+}
+
+model TaskDependency {
+  id         String @id @default(cuid())
+  fromTaskId String
+  toTaskId   String
+  type       String @default("BLOCKS")
+
+  fromTask Task @relation("DependsOn", fields: [fromTaskId], references: [id], onDelete: Cascade)
+  toTask   Task @relation("Blocks", fields: [toTaskId], references: [id], onDelete: Cascade)
+
+  @@unique([fromTaskId, toTaskId])
+  @@index([toTaskId])
+}
+
+model ShareLink {
+  id          String   @id @default(cuid())
+  workspaceId String
+  token       String   @unique
+  scope       Json?
+  expiresAt   DateTime?
+  createdBy   String
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  creator   User      @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
+// ----------------------------------------------------------------------------
+// Org hierarchy + capacity planning (P0)
+// ----------------------------------------------------------------------------
+
+model Department {
+  id          String @id @default(cuid())
+  workspaceId String
+  name        String
+  color       String?
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  teams     Team[]
+
+  @@unique([workspaceId, name])
+  @@index([workspaceId])
+}
+
+model Team {
+  id           String @id @default(cuid())
+  workspaceId  String
+  departmentId String
+  name         String
+  color        String?
+  createdAt    DateTime @default(now())
+
+  workspace  Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  people     Person[]
+
+  @@unique([workspaceId, name])
+  @@index([workspaceId])
+  @@index([departmentId])
+}
+
+model Skill {
+  id          String @id @default(cuid())
+  workspaceId String
+  name        String
+  category    String?
+  createdAt   DateTime @default(now())
+
+  workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  personSkills  PersonSkill[]
+  requestSkills RequestSkill[]
+
+  @@unique([workspaceId, name])
+  @@index([workspaceId])
+}
+
+model PersonSkill {
+  personId String
+  skillId  String
+  level    Int    @default(3)   // 1-5
+
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+  skill  Skill  @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([personId, skillId])
+  @@index([skillId])
+}
+
+// A Request is demand for resource. When approved, it spawns Assignments.
+enum RequestStatus {
+  PENDING
+  APPROVED
+  PARTIAL
+  REJECTED
+  CANCELLED
+}
+
+enum RequestPriority {
+  LOW
+  MED
+  HIGH
+  URGENT
+}
+
+model Request {
+  id                 String          @id @default(cuid())
+  workspaceId        String
+  projectId          String?
+  requestedByPersonId String?
+  preferredPersonId  String?
+  title              String
+  role               String          // e.g. "Frontend Dev"
+  count              Int             @default(1)
+  allocationPct      Float           @default(100)
+  startAt            DateTime
+  endAt              DateTime
+  flexDays           Int             @default(0)
+  priority           RequestPriority @default(MED)
+  status             RequestStatus   @default(PENDING)
+  note               String?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  workspace        Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project          Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  requestedBy      Person?        @relation("RequestedBy", fields: [requestedByPersonId], references: [id], onDelete: SetNull)
+  preferredPerson  Person?        @relation("RequestPreferred", fields: [preferredPersonId], references: [id], onDelete: SetNull)
+  skills           RequestSkill[]
+
+  @@index([workspaceId, status])
+  @@index([projectId])
+  @@index([startAt, endAt])
+}
+
+model RequestSkill {
+  requestId String
+  skillId   String
+  minLevel  Int    @default(1)
+
+  request Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  skill   Skill   @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([requestId, skillId])
+  @@index([skillId])
+}

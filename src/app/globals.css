@@ -1,26 +1,337 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* =========================================================
+   PLANNER // ~/tty
+   Terminal-dense. Mono-first. Dark default. Keyboard-HUD.
+   ========================================================= */
+
+@theme {
+  /* DARK (default) */
+  --color-paper:       #0B0D10;   /* tty bg */
+  --color-paper-deep:  #0F1216;   /* sunken */
+  --color-panel:       #141820;   /* raised */
+  --color-ink:         #D6DDE3;
+  --color-ink-soft:    #9AA3AD;
+  --color-muted:       #6A727D;
+  --color-muted-soft:  #3A4048;
+  --color-rule:        #1C2129;
+  --color-rule-soft:   #151A21;
+  --color-weekend:     #0E1116;
+
+  /* Accents — muted terminal palette */
+  --color-accent:      #78D9E8;   /* cyan */
+  --color-accent-deep: #44B5C8;
+  --color-accent-soft: #0E2A31;
+  --color-accent-ink:  #B5EBF4;
+
+  --color-amber:       #E8B660;
+  --color-green:       #7EBE6E;
+  --color-magenta:     #D59AD3;
+
+  --color-warn:        #E8C060;
+  --color-warn-soft:   #2B2210;
+  --color-danger:      #E16F6F;
+  --color-danger-soft: #2A1313;
+  --color-ok:          #7EBE6E;
+  --color-ok-soft:     #152612;
+
+  /* Task tints — desaturated, terminal-grade */
+  --color-sage-fill:     #14251B;  --color-sage-ink:     #9AD4AD;
+  --color-rose-fill:     #261416;  --color-rose-ink:     #E8A3AF;
+  --color-butter-fill:   #2A2410;  --color-butter-ink:   #E8CE7A;
+  --color-lavender-fill: #1F1A2E;  --color-lavender-ink: #BFB3E8;
+  --color-sky-fill:      #13202E;  --color-sky-ink:      #9DBBDE;
+  --color-coral-fill:    #2A1912;  --color-coral-ink:    #E8AF8C;
+  --color-mint-fill:     #11261E;  --color-mint-ink:     #9AD4B7;
+  --color-peach-fill:    #261A10;  --color-peach-ink:    #E8BC8A;
+  --color-plum-fill:     #261420;  --color-plum-ink:     #DEA3C4;
+
+  /* Both sans and mono route to the mono stack — the look is the point. */
+  --font-sans: var(--font-plex-mono), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* LIGHT override — cream "paper terminal" (minority mode; dark is default) */
+html[data-theme="light"] {
+  --color-paper:       #F4F1E8;
+  --color-paper-deep:  #EAE6D8;
+  --color-panel:       #E0DCCD;
+  --color-ink:         #1A1814;
+  --color-ink-soft:    #4A453A;
+  --color-muted:       #7A7467;
+  --color-muted-soft:  #C4BEAE;
+  --color-rule:        #D4CFBF;
+  --color-rule-soft:   #E4DECE;
+  --color-weekend:     #EEEADC;
+
+  --color-accent:      #1F6F7E;
+  --color-accent-deep: #144855;
+  --color-accent-soft: #D6E7EB;
+  --color-accent-ink:  #0E3A44;
+
+  --color-amber:       #9A6E1C;
+  --color-green:       #4A7C3A;
+  --color-magenta:     #8C3680;
+
+  --color-warn:        #9A6E1C;
+  --color-warn-soft:   #F2E4BE;
+  --color-danger:      #A83B3B;
+  --color-danger-soft: #F1D8D8;
+  --color-ok:          #4A7C3A;
+  --color-ok-soft:     #DCE8D0;
+
+  --color-sage-fill:     #DCE8D0;  --color-sage-ink:     #2A4A1E;
+  --color-rose-fill:     #F1D8D8;  --color-rose-ink:     #7A2330;
+  --color-butter-fill:   #F2E4BE;  --color-butter-ink:   #5A4410;
+  --color-lavender-fill: #DBD2ED;  --color-lavender-ink: #3C2B78;
+  --color-sky-fill:      #D4DFEC;  --color-sky-ink:      #163766;
+  --color-coral-fill:    #F2D8C6;  --color-coral-ink:    #6E3516;
+  --color-mint-fill:     #D0E4D6;  --color-mint-ink:     #0B4A34;
+  --color-peach-fill:    #F2DFC2;  --color-peach-ink:    #6E3A16;
+  --color-plum-fill:     #EAD0DC;  --color-plum-ink:     #5E1436;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html, body { height: 100%; }
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-feature-settings: "zero" 1, "ss01" 1, "ss05" 1, "calt" 0;
+  font-variant-ligatures: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  letter-spacing: 0;
 }
+
+/* Subtle CRT-ish atmosphere (dark only) */
+html[data-theme="dark"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(1200px 700px at 50% -10%, rgba(120,217,232,0.05), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0 1px, transparent 1px 3px);
+  mix-blend-mode: screen;
+  z-index: 0;
+}
+
+::selection { background: var(--color-accent); color: var(--color-paper); }
+
+/* Scrollbars — thin, square */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-muted-soft); border-radius: 0; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-muted); }
+
+/* Utility classes that existing components rely on */
+.numeric { font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1, "zero" 1; }
+.mono { font-family: var(--font-mono); letter-spacing: 0; }
+
+/* Elevation — flatter, crisper */
+.elev-1 { box-shadow: 0 0 0 1px var(--color-rule); }
+.elev-2 { box-shadow: 0 0 0 1px var(--color-rule), 0 8px 24px -12px rgba(0,0,0,0.6); }
+.elev-3 { box-shadow: 0 0 0 1px var(--color-rule), 0 20px 48px -16px rgba(0,0,0,0.8); }
+
+html[data-theme="light"] .elev-1 { box-shadow: 0 0 0 1px var(--color-rule); }
+html[data-theme="light"] .elev-2 { box-shadow: 0 0 0 1px var(--color-rule), 0 6px 16px -8px rgba(40,30,10,0.2); }
+html[data-theme="light"] .elev-3 { box-shadow: 0 0 0 1px var(--color-rule), 0 16px 40px -12px rgba(40,30,10,0.25); }
+
+/* Glass top bar — tty style */
+.glass {
+  background: color-mix(in oklab, var(--color-paper) 92%, transparent);
+  backdrop-filter: saturate(1.05) blur(6px);
+  -webkit-backdrop-filter: saturate(1.05) blur(6px);
+}
+
+/* Motion — snappier for tty feel */
+@keyframes fade-in   { from { opacity: 0; } to { opacity: 1; } }
+@keyframes scale-in  { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@keyframes slide-up  { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes slide-right { from { opacity: 0; transform: translateX(6px); } to { opacity: 1; transform: none; } }
+@keyframes blink     { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }
+@keyframes caret     { 50% { opacity: 0; } }
+@keyframes scan-in   { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+.fade-in { animation: fade-in 120ms linear both; }
+.scale-in { animation: scale-in 120ms linear both; }
+.slide-up { animation: slide-up 140ms linear both; }
+.slide-right { animation: slide-right 160ms linear both; }
+.scan-in { animation: scan-in 420ms steps(28, end) both; }
+.caret::after { content: "▍"; margin-left: 2px; color: var(--color-accent); animation: caret 1s steps(2,end) infinite; }
+.blink { animation: blink 1.1s steps(2,end) infinite; }
+
+/* Focus — inverted block, tty style */
+:where(button, a, [role="button"], input, select, textarea):focus-visible {
+  outline: 1px solid var(--color-accent);
+  outline-offset: 1px;
+  border-radius: 0;
+}
+
+.hairline { border-color: var(--color-rule); }
+.hairline-soft { border-color: var(--color-rule-soft); }
+
+/* Task bars — flat, snap on hover */
+.task-bar {
+  transition: transform 120ms linear, background 120ms linear, box-shadow 120ms linear;
+  border-radius: 2px !important;
+}
+.task-bar:hover { transform: none; box-shadow: inset 0 0 0 1px var(--color-ink); }
+.task-bar.dragging { opacity: 0.55; }
+
+/* Brand mark — ASCII block glyph */
+.studio-mark {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+/* View switcher — bracketed tabs */
+.seg { display: inline-flex; gap: 0; border: 1px solid var(--color-rule); border-radius: 2px; background: var(--color-paper-deep); padding: 0; }
+.seg-btn {
+  height: 28px;
+  min-width: 34px;
+  padding: 0 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 6px;
+  border-radius: 0;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: capitalize;
+  border-right: 1px solid var(--color-rule);
+  transition: color 120ms linear, background 120ms linear;
+}
+.seg-btn:last-child { border-right: 0; }
+.seg-btn:hover { color: var(--color-ink); background: var(--color-panel); }
+.seg-btn[data-active="true"] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.seg-btn[data-active="true"] svg { stroke-width: 2.2; }
+
+/* Inputs blend into tty */
+input, select, textarea {
+  background: var(--color-paper-deep);
+  color: var(--color-ink);
+  border: 1px solid var(--color-rule);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+}
+input::placeholder, textarea::placeholder { color: var(--color-muted); }
+input:focus, select:focus, textarea:focus { border-color: var(--color-accent); outline: none; }
+
+/* kbd chips */
+kbd {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  background: var(--color-paper);
+  color: var(--color-ink-soft);
+  border: 1px solid var(--color-rule);
+  border-radius: 2px;
+  padding: 1px 4px;
+  font-size: 10px;
+  line-height: 1;
+}
+
+/* Grid canvas — 1px guides, not dots */
+.canvas-bg {
+  background-color: var(--color-paper);
+  background-image:
+    linear-gradient(to right,  var(--color-rule-soft) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-rule-soft) 1px, transparent 1px);
+  background-size: 96px 96px;
+  background-position: -1px -1px;
+}
+
+/* Terminal prompt — render before text via data-prompt */
+[data-prompt]::before {
+  content: attr(data-prompt) " ";
+  color: var(--color-accent);
+  margin-right: 4px;
+  font-weight: 600;
+}
+
+/* Statusline — bottom HUD bar (use .statusline class) */
+.statusline {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  border-top: 1px solid var(--color-rule);
+  padding: 4px 10px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-transform: capitalize;
+}
+.statusline .seg-bg {
+  background: var(--color-accent);
+  color: var(--color-paper);
+  padding: 0 8px;
+  margin: -4px 8px -4px -10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* Section label — brackets + caps */
+.label-brk {
+  color: var(--color-muted);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.label-brk::before { content: "["; color: var(--color-muted-soft); margin-right: 4px; }
+.label-brk::after  { content: "]"; color: var(--color-muted-soft); margin-left: 4px; }
+
+/* ---------------------------------------------------------------------
+   Global font size bump — scales every arbitrary px utility used in the app.
+   If you want the app smaller/larger, tune the multiplier below.
+   --------------------------------------------------------------------- */
+.text-\[9px\]    { font-size: 11px  !important; }
+.text-\[9\.5px\] { font-size: 11.5px!important; }
+.text-\[10px\]   { font-size: 12px  !important; }
+.text-\[10\.5px\]{ font-size: 12.5px!important; }
+.text-\[11px\]   { font-size: 13px  !important; }
+.text-\[11\.5px\]{ font-size: 13.5px!important; }
+.text-\[12px\]   { font-size: 14px  !important; }
+.text-\[12\.5px\]{ font-size: 14.5px!important; }
+.text-\[13px\]   { font-size: 15px  !important; }
+.text-\[13\.5px\]{ font-size: 15.5px!important; }
+.text-\[14px\]   { font-size: 16px  !important; }
+.text-\[14\.5px\]{ font-size: 16.5px!important; }
+.text-\[15px\]   { font-size: 17px  !important; }
+.text-\[16px\]   { font-size: 18px  !important; }
+.text-\[20px\]   { font-size: 22px  !important; }
+.text-\[22px\]   { font-size: 24px  !important; }
+.text-\[26px\]   { font-size: 28px  !important; }
+.text-\[28px\]   { font-size: 30px  !important; }
+.text-\[40px\]   { font-size: 44px  !important; }
+.text-\[44px\]   { font-size: 48px  !important; }
+.text-\[52px\]   { font-size: 56px  !important; }
+
+/* Ascii bar (container .ascii-bar > i.fill) */
+.ascii-bar {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: -0.06em;
+  color: var(--color-muted-soft);
+  display: inline-flex;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ascii-bar > i { color: var(--color-accent); font-style: normal; }
+.ascii-bar.warn > i { color: var(--color-warn); }
+.ascii-bar.danger > i { color: var(--color-danger); }
+.ascii-bar.ok > i { color: var(--color-ok); }

@@ -1,0 +1,52 @@
+# NOTE: For production consider an external managed Postgres (Cloud SQL, RDS,
+# Neon, Crunchy) instead of running Postgres inside the cluster.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: planner-postgres
+  namespace: planner
+spec:
+  serviceName: planner-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: planner-postgres
+  template:
+    metadata:
+      labels:
+        app: planner-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+              name: pg
+          env:
+            - name: POSTGRES_USER
+              value: planner
+            - name: POSTGRES_PASSWORD
+              value: planner
+            - name: POSTGRES_DB
+              value: planner
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "planner", "-d", "planner"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi

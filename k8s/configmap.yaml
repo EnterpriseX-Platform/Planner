@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: planner-config
+  namespace: planner
+data:
+  NODE_ENV: production
+  BASE_PATH: /planner
+  # NEXTAUTH_URL: https://apps.example.com/planner   # override per env
